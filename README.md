@@ -136,6 +136,32 @@ Richtung. Das sind Zusammenhänge im untersuchten Zeitraum, keine Kausaleffekte.
 Die Roh- und Analysedaten von Paket C liegen als `paket_c_daten.zip` im OneDrive-Ordner
 `oev-wetter-daten` (unveränderte Wetter-/Höhenquellen, bereinigte Parquet-Dateien und LIESMICH).
 
+## Dashboard und Vollständigkeit (Teil 2)
+
+Zielgruppe: Pendlerinnen und Pendler im Regionalverkehr der Ostschweiz. Das Dashboard zeigt pro Linie,
+wie oft Halte bei normalem Wetter, starkem Niederschlag und Schnee/Frost mindestens 3 Minuten verspätet
+sind, ob die Linie genug gemessene Ankunftszeiten hat (H4), die Hypothesen H1 bis H3 mit und ohne
+Linienfilter und den Data-Engineering-Lifecycle mit gemessenen Zahlen.
+
+**Ansehen:** `dashboard/index.html` im Browser öffnen (Doppelklick genügt, kein Server nötig).
+Die Daten liegen fertig unter `dashboard/data/` (Aggregat, ca. 380 KB, keine Rohdaten).
+
+**Neu erzeugen** (nach den Schritten von Paket B und C, Datenbank `data/oev_wetter.duckdb`):
+
+```bash
+python src/analyse_vollstaendigkeit.py   # H4: Messanteil pro Linie, H1–H3 mit und ohne Filter
+python src/export_serving.py             # Linien-Dokumente für das Dashboard
+python -m unittest discover -s tests -v
+```
+
+- `src/analyse_vollstaendigkeit.py`: Anteil gemessener Ankünfte (Status REAL) pro Linie und Betreiber;
+  eine Linie gilt ab 80 % als vergleichbar. Ergebnisse in `docs/ergebnisse/qualitaet_linie.csv`,
+  `qualitaet_betreiber.csv`, `vollstaendigkeit_schwellen.csv`, `vollstaendigkeit_sensitivitaet.csv`,
+  `vollstaendigkeit_regression.csv`.
+- `src/export_serving.py`: ein JSON-Dokument pro Linie (`dashboard/data/dashboard.json`, dazu
+  `dashboard.js` für das Öffnen ohne Server). Werte mit weniger als 100 Halten werden nicht gezeigt.
+- Speicherwahl für das Dashboard und geplanter MongoDB-Vergleich: `docs/storage_evaluation.md`, Abschnitt Teil 2.
+
 ## Präsentation Kolloquium (Teil 1)
 
 Gesamtpräsentation der Gruppe: `docs/präsentation/praesentation_gruppe4_teil1.pptx` (mit Sprechernotizen)

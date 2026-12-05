@@ -64,5 +64,33 @@ erDiagram
 - `ingest_log` hat einen Eintrag pro Quelle und Betriebstag (Status, Zeilen vor und nach dem Filter, Dauer, Filter). Die Beziehung zu `halt` läuft über den Betriebstag und ist kein Fremdschlüssel.
 - `analyse_halt` enthält nur Halte, die nach der Bereinigung übrig bleiben und Wetterwerte haben (11.63 Mio.). `analyse_stunde` aggregiert sie pro Stunde, Linie, Verkehrsmittel, Kanton, Station, HVZ und starkem Niederschlag ja/nein (Grundlage für das Dashboard in Teil 2).
 
+## Teil 2: Speicherwahl für das Dashboard (Stand 5.12.2026)
+
+Frage aus dem Kolloquium 1: Welche Anforderungen sprechen dafür, MongoDB mit einem dokumentenorientierten
+Modell in den Vergleich einzubeziehen, und welche Kriterien geben für das Dashboard den Ausschlag?
+
+**Anforderungen aus dem Anwendungsfall (Pendler, siehe README):**
+
+- Abfragemuster: Das Dashboard fragt pro Linie («zeig mir Linie 151»), nicht über alle Halte. Alle Kennzahlen
+  einer Linie passen in ein Dokument; ein Lesezugriff genügt, ohne Join.
+- Datenstruktur: Die Kennzahlen sind verschachtelt (Tageszeit × Wetterklasse). Echtzeit-Feeds und
+  Wetterprognosen sind ebenfalls verschachtelt, und das Format der Ist-Daten hat sich schon geändert (v1 zu v2).
+- Zugriffe: viele Lesende gleichzeitig, wenige kleine Schreibvorgänge (täglich neue Ist-Daten, stündlich Prognose).
+  DuckDB erlaubt nur einen schreibenden Prozess.
+- Datenmenge: Das Aggregat ist klein (261 Linien, ca. 380 KB). Die Historie (17 Mio. Halte, ganze Schweiz ca. 210 Mio.)
+  bleibt in Parquet und DuckDB.
+
+**Kriterien für den Entscheid:** Abfragemuster, Antwortzeit im Dashboard, gleichzeitige Zugriffe,
+Aktualisierungsrhythmus, Datenstruktur und Schemaänderungen, Skalierung, Betrieb und Kosten, Teamkenntnisse.
+
+**Stand heute:** Zweistufig. Parquet und DuckDB für Historie, Transformation und Tests; für das Dashboard
+erzeugt `src/export_serving.py` ein JSON-Dokument pro Linie (`_id` = Linienschlüssel). Das Dashboard liest
+diese Datei direkt; es braucht keinen Server. Die Dokumente haben bereits die Form einer MongoDB-Collection.
+
+**Bis zur finalen Abgabe:** Dieselben Dokumente in MongoDB laden und die drei Dashboard-Abfragen
+(eine Linie abrufen, Linien zu einer Haltestelle suchen, Übersicht nach Verkehrsmittel) in DuckDB und MongoDB
+messen: Antwortzeit, Speicherbedarf, Aufwand für Updates. Der Entscheid wird erst danach festgelegt.
+
 Quellen (APA 7):
 DuckDB Foundation. (2026). *DuckDB documentation*. https://duckdb.org/docs/
+MongoDB, Inc. (2026). *MongoDB manual: Data modeling*. https://www.mongodb.com/docs/manual/data-modeling/

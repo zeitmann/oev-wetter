@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wetter und Pünktlichkeit im ÖV Ostschweiz</title>
+  <meta name="description" content="Dashboard der Gruppe 4 (DAENG HS26): Wie stark verspäten sich Bus und Bahn in der Ostschweiz bei Regen und Schnee?">
+  <link rel="stylesheet" href="style.css">
+  <!--
+    Web-Dashboard (Serving, Teil 2), Gruppe 4, Data Engineering HS26, ZHAW.
+    Die Daten kommen aus data/dashboard.js, erzeugt von src/export_serving.py.
+    Keine externen Bibliotheken: Die Seite funktioniert offline und per Doppelklick.
+  -->
+</head>
+<body>
+  <header class="kopf">
+    <div class="breite">
+      <p class="dachzeile">ÖV und Wetter · Ostschweiz (TG, SG, AR, AI)</p>
+      <h1>Lohnt es sich, bei Regen oder Schnee früher loszugehen?</h1>
+      <p class="lead">Für Pendlerinnen und Pendler: Wie oft Ihre Linie bei schlechtem Wetter mindestens 3 Minuten zu spät ist, gemessen an <span data-wert="analyse_halte"></span> Halten vom <span data-wert="zeitraum"></span>.</p>
+      <nav class="reiter" aria-label="Bereiche">
+        <a href="#linie">Meine Linie</a>
+        <a href="#vergleich">Bahn und Bus</a>
+        <a href="#qualitaet">Datenqualität</a>
+        <a href="#lifecycle">Data Lifecycle</a>
+        <a href="#methode">Methode</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="breite">
+    <!-- 1. Anwendungsfall: Linie waehlen und Kennzahlen nach Wetter sehen (Frage 1) -->
+    <section id="linie" aria-labelledby="t-linie">
+      <h2 id="t-linie">Meine Linie</h2>
+      <p class="hinweis">Linie oder Haltestelle eingeben, zum Beispiel «S1», «151» oder «Gossau».</p>
+      <div class="filter">
+        <label class="suche">
+          <span class="vh">Linie oder Haltestelle suchen</span>
+          <input id="suche" type="search" autocomplete="off" placeholder="Linie oder Haltestelle" aria-controls="treffer">
+        </label>
+        <div class="segment" role="radiogroup" aria-label="Tageszeit">
+          <button type="button" role="radio" data-zeit="alle" aria-checked="true">Ganzer Tag</button>
+          <button type="button" role="radio" data-zeit="hvz" aria-checked="false">Hauptverkehrszeit</button>
+          <button type="button" role="radio" data-zeit="nvz" aria-checked="false">Übrige Zeit</button>
+        </div>
+      </div>
+      <ul id="treffer" class="treffer" role="listbox" aria-label="Gefundene Linien"></ul>
+
+      <article id="linienkarte" class="karte" aria-live="polite"></article>
+
+      <aside class="karte ausblick">
+        <h3>Wetter heute</h3>
+        <p>In der finalen Abgabe (Januar) zeigt diese Kachel die stündliche Lokalprognose von MeteoSchweiz für Ihre Linie und hebt die passende Wetterklasse oben hervor. Bis dahin vergleichen Sie die Wetterlagen selbst in den Kacheln oben.</p>
+      </aside>
+    </section>
+
+    <!-- 2. Hypothesen H1 bis H3 mit und ohne Linienfilter (Frage 2) -->
+    <section id="vergleich" aria-labelledby="t-vergleich">
+      <h2 id="t-vergleich">Bahn und Bus im Vergleich</h2>
+      <p class="hinweis">Anteil der Halte mit mindestens 3 Minuten Verspätung, ohne und mit starkem Niederschlag (Stundensumme über <span data-wert="q90"></span> mm, oberste 10 % der Regenstunden).</p>
+      <div class="filter">
+        <div class="segment" role="radiogroup" aria-label="Welche Linien">
+          <button type="button" role="radio" data-variante="alle Linien" aria-checked="true">Alle Linien</button>
+          <button type="button" role="radio" data-variante="nur vergleichbare Linien" aria-checked="false">Nur Linien mit genug Messdaten</button>
+        </div>
+      </div>
+      <div class="karte">
+        <div id="chart-vergleich" class="chart" role="img" aria-describedby="tab-vergleich-titel"></div>
+        <details>
+          <summary id="tab-vergleich-titel">Tabelle mit Tests und Effektstärken</summary>
+          <div class="tabelle-wrap"><table id="tab-vergleich"></table></div>
+          <div class="tabelle-wrap"><table id="tab-regression"></table></div>
+        </details>
+      </div>
+      <div id="fazit-vergleich" class="fazit"></div>
+    </section>
+
+    <!-- 3. Vollstaendigkeit der Ankunftszeiten (H4) -->
+    <section id="qualitaet" aria-labelledby="t-qualitaet">
+      <h2 id="t-qualitaet">Datenqualität: Wie vollständig sind die Ankunftszeiten?</h2>
+      <p class="hinweis">Nur gemessene Ankünfte (Status REAL) zählen in der Auswertung. Geschätzte oder prognostizierte Zeiten würden Verspätungen verwischen. Pro Linie: Anteil der geplanten Ankünfte, die tatsächlich gemessen wurden.</p>
+      <div class="raster2">
+        <div class="karte">
+          <h3>Bahnlinien</h3>
+          <div id="chart-q-bahn" class="chart klein" role="img" aria-label="Verteilung des Messanteils der Bahnlinien"></div>
+        </div>
+        <div class="karte">
+          <h3>Buslinien</h3>
+          <div id="chart-q-bus" class="chart klein" role="img" aria-label="Verteilung des Messanteils der Buslinien"></div>
+        </div>
+      </div>
+      <div id="fazit-qualitaet" class="fazit"></div>
+      <div class="karte">
+        <h3>Messanteil nach Betreiber</h3>
+        <p class="klein-text">Betreiber mit mindestens 10’000 geplanten Ankünften, Abkürzungen wie in den Ist-Daten.</p>
+        <div class="tabelle-wrap"><table id="tab-betreiber"></table></div>
+      </div>
+    </section>
+
+    <!-- 4. Data-Engineering-Lifecycle mit gemessenen Zahlen (Frage 1 und 3) -->
+    <section id="lifecycle" aria-labelledby="t-lifecycle">
+      <h2 id="t-lifecycle">Data Lifecycle: vom Rohdatensatz zur Linienkachel</h2>
+      <p class="hinweis">Jede Phase mit Technik, Entscheid und Aktualität. Die Zahlen werden beim Export direkt aus der Datenbank gemessen.</p>
+      <ol id="phasen" class="phasen"></ol>
+      <div class="karte">
+        <h3>Datenmenge pro Schritt</h3>
+        <div id="trichter" class="trichter"></div>
+      </div>
+      <div class="karte">
+        <h3>Unterströmungen</h3>
+        <div class="tabelle-wrap"><table id="tab-unter"></table></div>
+      </div>
+      <div class="karte">
+        <h3>Speicherwahl für das Dashboard</h3>
+        <div class="tabelle-wrap"><table id="tab-speicher"></table></div>
+        <p class="klein-text">Heute liest das Dashboard die Linien-Dokumente als Datei. Für die finale Abgabe werden dieselben Dokumente in MongoDB geladen und die Dashboard-Abfragen gegen DuckDB gemessen (Antwortzeit, Speicher, Aufwand).</p>
+      </div>
+    </section>
+
+    <!-- 5. Definitionen, Grenzen und Quellen -->
+    <section id="methode" aria-labelledby="t-methode">
+      <h2 id="t-methode">Methode und Grenzen</h2>
+      <div class="karte text">
+        <ul>
+          <li><strong>Verspätet</strong> heisst: Ankunft mindestens 3 Minuten nach Fahrplan (nach SBB). Ausgewertet werden nur gemessene Ankünfte zwischen −10 und +60 Minuten.</li>
+          <li><strong>Starker Niederschlag:</strong> Stundensumme über dem 90. Perzentil der Regenstunden (<span data-wert="q90"></span> mm) an der zugeordneten MeteoSchweiz-Station. <strong>Schnee/Frost:</strong> Schneedecke oder Niederschlag bei Frost. Ein Halt kann in beiden Klassen sein.</li>
+          <li><strong>Wetterstation:</strong> nächste geeignete Station innerhalb von 30 km und 500 m Höhendifferenz.</li>
+          <li><strong>Hauptverkehrszeit:</strong> Montag bis Freitag, 6–9 und 16–19 Uhr, ohne Feiertage.</li>
+          <li><strong>Reserve:</strong> 90. Perzentil der Verspätung. 9 von 10 Halten sind höchstens so viel verspätet.</li>
+          <li>Werte mit weniger als <span data-wert="min_zelle"></span> Halten werden nicht gezeigt.</li>
+          <li><strong>Grenzen:</strong> Zusammenhang im Winter 2026, kein Kausaleffekt. Halte derselben Fahrt sind nicht unabhängig; die p-Werte sind deshalb zu optimistisch, die Effektstärken sind aussagekräftiger. Einige Busbetriebe (z. B. VBSG, Stadtbus St. Gallen) liefern kaum gemessene Ankunftszeiten.</li>
+        </ul>
+        <p class="klein-text">Datenstand: Export vom <span data-wert="erstellt"></span>. Gruppe 4: Farizi Enis, Kermo Aladin, Wallroth Timon. Code: <code>src/export_serving.py</code>, <code>src/analyse_vollstaendigkeit.py</code>.</p>
+        <h3>Quellen</h3>
+        <ul class="quellen">
+          <li>MeteoSchweiz. (2026). <em>Automatische Wetterstationen (SwissMetNet)</em> [Datensatz]. https://opendatadocs.meteoswiss.ch/a-data-groundbased/a1-automatic-weather-stations</li>
+          <li>Reis, J., &amp; Housley, M. (2022). <em>Fundamentals of data engineering</em>. O’Reilly Media.</li>
+          <li>SBB AG, Geschäftsstelle Systemaufgaben Kundeninformation. (2026). <em>Ist-Daten v2</em> [Datensatz]. Open-Data-Plattform Mobilität Schweiz. https://archive.opentransportdata.swiss/actual_data_archive.htm</li>
+          <li>SBB AG. (o. J.). <em>So misst die SBB die Pünktlichkeit</em> [Webseite]. https://company.sbb.ch/de/unternehmen/verantwortung/kunden/puenktlichkeit.html</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+  <script src="data/dashboard.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

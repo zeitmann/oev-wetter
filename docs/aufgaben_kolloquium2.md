@@ -37,6 +37,10 @@ Bitte jede Änderung auf einem eigenen Branch mit Pull Request, nicht direkt auf
 - [ ] Export-Skript für das Dashboard (`src/export_serving.py`) und Auswertung zur Vollständigkeit (H4)
 - [ ] Frage 3 (Speicherwahl, Kriterien, MongoDB) in `docs/storage_evaluation.md` und Folien
 
+## Hinweis für die Präsentation
+
+Für die Folien, vor allem zu Frage 3 (Speicherwahl) und zum Lifecycle, können Screenshots aus dem Dashboard verwendet werden: `dashboard/index.html` im Browser öffnen (Doppelklick genügt). Passende Ansichten sind «Data Lifecycle» (Phasen, Datenmenge pro Schritt, Speicherwahl), «Datenqualität» (Frage 2) und «Meine Linie» (Frage 1).
+
 ## Zeitplan
 
 | Tag | Was |

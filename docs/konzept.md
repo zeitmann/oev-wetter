@@ -1,6 +1,6 @@
 # Konzeptionalisierung (AP 2)
 
-Projektarbeit Teil 1, Gruppe 4. Autor: Timon (Paket A). Stand: 25.10.2026
+Projektarbeit Teil 1, Gruppe 4. Autor: Timon (Paket A). Stand: 25.10.2026 (Abschnitt 8 ergänzt am 7.12.2026)
 
 ## 1. Problemstellung und Ausgangslage
 
@@ -16,7 +16,18 @@ Nutzen des Ergebnisses:
 
 ## 2. Forschungsfrage
 
-> Wie stark beeinflusst das Wetter die Pünktlichkeit des öffentlichen Verkehrs in der Ostschweiz, und unterscheidet sich der Effekt nach Verkehrsmittel (Bahn/Bus) und Tageszeit?
+Stand Teil 2 (E-11 im `docs/entscheidungsprotokoll.md`):
+
+> Wie zuverlässig lässt sich das Verspätungsrisiko im Regionalverkehr der Ostschweiz für Pendlerinnen und Pendler für die nächsten drei Tage vorhersagen, und welchen Beitrag leistet die Wetterprognose dazu?
+
+Unterfragen:
+
+1. Wie stark beeinflusst das Wetter die Pünktlichkeit, und unterscheidet sich der Effekt nach Verkehrsmittel (Bahn/Bus) und Tageszeit? (Teil 1, H1 bis H3)
+2. Verbessern Wettermerkmale die Prognose gegenüber einer Baseline ohne Wetter?
+3. Ab welchem Anteil gemessener Ankünfte ist ein Linienvergleich sinnvoll? (H4)
+4. Welcher Speicher beantwortet die Dashboard-Abfragen am besten? (Speichervergleich)
+
+Frühere Formulierung aus Teil 1, jetzt Unterfrage 1: «Wie stark beeinflusst das Wetter die Pünktlichkeit des öffentlichen Verkehrs in der Ostschweiz, und unterscheidet sich der Effekt nach Verkehrsmittel (Bahn/Bus) und Tageszeit?»
 
 ## 3. Hypothesen
 
@@ -88,6 +99,54 @@ Weitere Festlegungen:
 - Station nicht am Halt, mehrere Ursachen, fehlende Echtzeitwerte, ein Winter
 - Ausblick: Skalierung auf weitere Kantone, Deutschschweiz, ganze Schweiz
 
-## 8. Quellen
+## 8. Teil 2: Anwendungsfall und Aktualität
+
+Stand: 7.12.2026. Antwort auf Frage 1 des Kolloquiums 1 (Zielgruppe, Entscheidung, Aktualität) und auf die Rückmeldung der Dozentin, wir sollten uns auf eine Zielgruppe festlegen (`docs/rueckmeldung.md`).
+
+### 8.1 Zielgruppe und Entscheidung
+
+Die Zielgruppe sind **Pendlerinnen und Pendler im Regionalverkehr der Ostschweiz** (Thurgau, St. Gallen, Appenzell). Die Betreiber und Planer aus Abschnitt 1 bleiben interessierte Dritte, stehen aber nicht mehr im Vordergrund.
+
+Die Entscheidung, die das Dashboard unterstützen soll:
+
+> «Nehme ich bei der heutigen Wetterlage auf meiner Linie einen früheren Kurs, oder plane ich mehr Umsteigezeit ein?»
+
+Das Dashboard zeigt dafür pro Linie den Anteil der Halte, die bei normalem Wetter, starkem Niederschlag und Schnee/Frost mindestens 3 Minuten verspätet sind (gleiche Schwelle wie in Abschnitt 4).
+
+**Ehrliche Einordnung:** Der mittlere Effekt von starkem Niederschlag ist klein (H1: rund +13 Sekunden, r = 0,07). Für eine einzelne Fahrt ist das kaum spürbar. Darum zeigt das Dashboard nicht den Mittelwert, sondern den Anteil verspäteter Halte pro Linie und Wetterklasse. Dieser ist für die Entscheidung der Pendlerin greifbarer. Die Aussage bleibt ein Zusammenhang im Winter 2026, keine Kausalität (Limitationen in Abschnitt 6).
+
+### 8.2 Aktualität pro Datenquelle
+
+| Quelle | Aktualisierung in der Quelle | Aktualität im Projekt (Teil 2) | Begründung |
+| --- | --- | --- | --- |
+| Ist-Daten ÖV (opentransportdata.swiss) | täglich, für den Vortag | Batch, täglich | Das Modell lernt aus der Vergangenheit. Ein Tag Verzögerung ändert die Kennzahlen nicht. |
+| Wetter Messwerte (MeteoSchweiz, SwissMetNet) | stündliche Werte | Batch, zusammen mit den Ist-Daten | Wird für Training und Baseline gebraucht. |
+| Wetterprognose (Quelle noch offen, Vergleich in `docs/quellenprofil_wetterprognose.md`) | stündlich (MeteoSchweiz Lokalprognose) | Abruf mindestens täglich, Horizont höchstens 3 Tage | Eingabe der Prognose. Horizont begründet in E-03 (`docs/entscheidungsprotokoll.md`). |
+
+Massstab ist die Frage «Wann verliert die Information ihren Wert für die Entscheidung?». Die Verspätungsmuster pro Linie ändern sich über Wochen kaum, ein täglicher Batch genügt. Die Wetterprognose muss dagegen regelmässig stimmen, weil die Pendlerin vor der Fahrt entscheidet.
+
+### 8.3 Serving: Prognose mit mindestens zwei Modellen (Option B)
+
+Entscheide E-02, E-09, E-10 im `docs/entscheidungsprotokoll.md` (Stand 8.12.2026, Abstimmung mit der Gruppe offen).
+
+- **Ziel:** Verspätungsrisiko pro Linie, Tag und Zeitfenster für die nächsten höchstens 3 Tage. Zielgrösse ist «Halt ≥ 3 Minuten verspätet» (Klassifikation, Schwelle aus Abschnitt 4).
+- **Modelle:** Mindestens zwei, die entwickelt, evaluiert und verglichen werden. Dazu eine Baseline ohne Wetter (übliche Verspätungsrate pro Linie und Stunde).
+- **Merkmale:** prognostiziertes Wetter, Uhrzeit, Wochentag, Feiertag, Linie, Verkehrsmittel.
+- **Evaluation:** zeitliche Aufteilung in Training und Test (E-05), Klassifikationsmetriken. Welche Metriken genau, ist noch festzulegen.
+- **Forschungsfrage zum Modell (E-06, E-11):** Verbessern Wettermerkmale die Prognose gegenüber der Baseline ohne Wetter? Sie ist Unterfrage 2 in Abschnitt 2.
+- **Prognoseeinheit (E-09):** Slot-Ebene (Linie × Stunde × Wochentag). Die Halt-Ebene bleibt als spätere Option offen.
+- **Zeitraum und Aufteilung (E-10):** Training Juli 2025 bis Februar 2026, Validierung März 2026, Test Oktober und November 2026.
+- **Auslieferung:** Das Dashboard zeigt die Prognose pro Linie.
+
+Was der Lifecycle dafür braucht:
+
+- **Ingestion:** Wetterprognose-Quelle regelmässig abrufen, neue Ist-Daten inkrementell laden (E-04).
+- **Storage:** Parquet für Historie und Training. Für die Modellausgabe und die Anzeige ein Speicher für viele gleichzeitige Leser, der Vergleich mit MongoDB bleibt Aufgabe von Aladin (`docs/storage_evaluation.md`).
+- **Transformation:** Merkmalsbildung und Training mit zeitlicher Aufteilung.
+- **Orchestration:** Statt manuell ein Scheduler für den täglichen Ablauf, siehe `docs/lifecycle.md`.
+
+## 9. Quellen
 
 SBB AG. (o. J.). *So misst die SBB die Pünktlichkeit* [Webseite]. https://company.sbb.ch/de/unternehmen/verantwortung/kunden/puenktlichkeit.html
+
+Bundesamt für Meteorologie und Klimatologie MeteoSchweiz. (2026). *Local forecast data*. MeteoSwiss Open Data. https://opendatadocs.meteoswiss.ch/e-forecast-data/e4-local-forecast-data

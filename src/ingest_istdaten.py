@@ -95,8 +95,10 @@ REQUIRED_COLUMNS = [
     "LINIEN_ID", "LINIEN_TEXT", "VERKEHRSMITTEL_TEXT", "ZUSATZFAHRT_TF",
     "FAELLT_AUS_TF", "BPUIC", "HALTESTELLEN_NAME", "ANKUNFTSZEIT",
     "AN_PROGNOSE", "AN_PROGNOSE_STATUS", "ABFAHRTSZEIT", "AB_PROGNOSE",
-    "AB_PROGNOSE_STATUS", "DURCHFAHRT_TF", "SLOID",
+    "AB_PROGNOSE_STATUS", "DURCHFAHRT_TF",
 ]
+# SLOID gibt es erst in neueren Lieferungen (im Archiv Juli 2025 fehlt die Spalte).
+# Fehlt sie, wird sloid in der Tabelle halt mit NULL gefuellt (E-15).
 
 # Zeitformate in den Ist-Daten: Soll-Zeiten ohne Sekunden, Prognosen mit Sekunden.
 # Zur Sicherheit werden beide Formate (und ISO) fuer alle Zeitspalten versucht.
@@ -257,14 +259,16 @@ def process_day(con, d: date, args, stop_filter: bool, filter_id: str) -> None:
 
     # Gefilterte Rohdaten unveraendert (alle Spalten als Text) ablegen
     args.raw_dir.mkdir(parents=True, exist_ok=True)
-    filtered = args.raw_dir / f"{d.isoformat()}_IstDaten_ostschweiz.csv"
+    filtered = args.raw_dir / f"{d.isoformat()}_IstDaten_ostschweiz.csv.gz"
     con.execute(
         f"COPY (SELECT * FROM {src} WHERE {where}) "
-        f"TO '{filtered.as_posix()}' (HEADER, DELIMITER ';')"
+        f"TO '{filtered.as_posix()}' (HEADER, DELIMITER ';', COMPRESSION gzip)"
     )
 
     rows_raw = con.execute(f"SELECT count(*) FROM {src}").fetchone()[0]
     fsrc = csv_source(filtered)
+    fcols = {row[0] for row in con.execute(f"DESCRIBE SELECT * FROM {fsrc}").fetchall()}
+    sloid_expr = "NULLIF(SLOID, '')" if "SLOID" in fcols else "NULL"
 
     # Laden in einer Transaktion: Tag loeschen, neu einfuegen, Log schreiben
     con.execute("BEGIN TRANSACTION")
@@ -288,7 +292,7 @@ def process_day(con, d: date, args, stop_filter: bool, filter_id: str) -> None:
                     PARTITION BY BETRIEBSTAG, FAHRT_BEZEICHNER, BPUIC
                     ORDER BY coalesce(ANKUNFTSZEIT, ABFAHRTSZEIT)) AS halt_nr,
                 {STOP_KEY},
-                NULLIF(SLOID, ''),
+                {sloid_expr},
                 HALTESTELLEN_NAME,
                 BETREIBER_ABK,
                 -- 'BUS' und 'Bus' vereinheitlichen

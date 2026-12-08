@@ -24,6 +24,17 @@ WETTER_STUNDE = """date_trunc('hour',h.an_soll) + CASE
     ELSE INTERVAL '1 hour' END"""
 
 
+# Regeln fuer unvollstaendige Tage und Betreiber (Teil 2, docs/entscheidungsprotokoll.md E-15, Befund 7,
+# Entscheide 7 bis 9). Die Kennzahl rel vergleicht einen Betreiber mit seinem Wochentagsmedian und
+# teilt durch den Median dieser Verhaeltnisse ueber alle Betreiber desselben Tages.
+SCHWELLE_GROSS = 0.7      # grosse Betreiber: unter diesem Wert faellt der ganze Tag weg
+SCHWELLE_KLEIN = 0.2      # kleine Betreiber: unter diesem Wert fallen nur ihre Zeilen weg
+MEDIAN_GROSS = 20000      # Halte pro Tag (Wochentagsmedian), ab hier gilt ein Betreiber als gross
+MEDIAN_MIN = 2000         # unterhalb davon ist ein Betreiber nicht Teil der Regel
+# Moeglicher Feiertagsfahrplan bei BOS: trotz tiefer Kennzahl nicht ausschliessen (Entscheid 7).
+FEIERTAG_AUSNAHMEN = [date(2025, 12, 24), date(2026, 5, 25)]
+
+
 # Hilfsfunktion: SQL ausfuehren und das Ergebnis als kleine CSV in docs/ergebnisse ablegen.
 def save_query(con, sql, name):
     frame = con.execute(sql).df()
@@ -31,9 +42,38 @@ def save_query(con, sql, name):
     return frame
 
 
+# Betreiber-Luecken bestimmen: Die Kennzahl wird immer ueber alle geladenen Tage in halt berechnet
+# (nicht nur ueber den gewaehlten Zeitraum), damit die Mediane und damit die Regel stabil bleiben.
+def bestimme_ausschluesse(con):
+    con.execute(f'''CREATE OR REPLACE TEMP TABLE betreiber_tag AS
+        WITH o AS (SELECT betriebstag, betreiber_abk AS b, count(*) AS n FROM halt GROUP BY 1,2),
+        g AS (SELECT d.betriebstag, p.b, coalesce(o.n,0) AS n
+              FROM (SELECT DISTINCT betriebstag FROM halt) d
+              CROSS JOIN (SELECT DISTINCT betreiber_abk AS b FROM halt) p
+              LEFT JOIN o ON o.betriebstag=d.betriebstag AND o.b IS NOT DISTINCT FROM p.b),
+        m AS (SELECT *, median(n) OVER (PARTITION BY b, dayofweek(betriebstag)) AS med FROM g),
+        k AS (SELECT *, n/med AS ratio, median(n/med) OVER (PARTITION BY betriebstag) AS dm
+              FROM m WHERE med>={MEDIAN_MIN})
+        SELECT betriebstag, b AS betreiber_abk, n, med, ratio/dm AS rel, med>={MEDIAN_GROSS} AS gross FROM k''')
+    ausnahmen = ', '.join(f"DATE '{d.isoformat()}'" for d in FEIERTAG_AUSNAHMEN)
+    con.execute(f'''CREATE OR REPLACE TEMP TABLE ausschluss_tag AS
+        SELECT DISTINCT betriebstag FROM betreiber_tag
+        WHERE gross AND rel<{SCHWELLE_GROSS} AND betriebstag NOT IN ({ausnahmen})''')
+    con.execute(f'''CREATE OR REPLACE TEMP TABLE ausschluss_betreiber AS
+        SELECT betriebstag, betreiber_abk FROM betreiber_tag WHERE NOT gross AND rel<{SCHWELLE_KLEIN}''')
+    save_query(con, f'''SELECT betriebstag, betreiber_abk, n, round(med) AS median_wochentag, round(rel,3) AS rel,
+        betriebstag IN (SELECT betriebstag FROM ausschluss_tag) AS ganzer_tag_ausgeschlossen
+        FROM betreiber_tag WHERE gross AND rel<{SCHWELLE_GROSS} ORDER BY 1,2''', 'ausschluss_grosse_betreiber')
+    save_query(con, f'''SELECT betriebstag, betreiber_abk, n, round(med) AS median_wochentag, round(rel,3) AS rel
+        FROM betreiber_tag WHERE NOT gross AND rel<{SCHWELLE_KLEIN} ORDER BY 1,2''', 'ausschluss_kleine_betreiber')
+    tage = [r[0] for r in con.execute('SELECT betriebstag FROM ausschluss_tag ORDER BY 1').fetchall()]
+    kleine = con.execute('SELECT count(*) FROM ausschluss_betreiber').fetchall()[0][0]
+    return tage, kleine
+
+
 # Ablauf: Hoehen ergaenzen -> EDA -> Bereinigung -> Stationszuordnung (raeumlicher Join)
 # -> Schwelle starker Niederschlag -> Feiertage -> zeitlicher Join -> Ergebnistabellen.
-def transform(start, end, db, max_distanz=30.0, max_hoehendiff=500.0):
+def transform(start, end, db, max_distanz=30.0, max_hoehendiff=500.0, bereinigung_teil2=False):
     OUT.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(db))
     try:
@@ -71,15 +111,29 @@ def transform(start, end, db, max_distanz=30.0, max_hoehendiff=500.0):
         # Ankunftsstatus (REAL, PROGNOSE, GESCHAETZT, UNBEKANNT, leer) pro Verkehrsmittel fuer den Qualitaetsbericht.
         save_query(con, '''SELECT verkehrsmittel_gruppe, coalesce(an_status,'LEER') AS an_status,
             count(*) AS halte FROM basis GROUP BY 1,2 ORDER BY 1,2''', 'ankunftsstatus')
+        # Teil 2: unvollstaendige Tage und Betreiber ausschliessen (E-15). Ohne den Schalter bleiben die
+        # Tabellen leer, damit der Lauf fuer Teil 1 unveraendert bleibt.
+        if bereinigung_teil2:
+            tage, kleine = bestimme_ausschluesse(con)
+            print(f'Ausgeschlossene Tage (grosse Betreiber): {len(tage)}: {[t.isoformat() for t in tage]}')
+            print(f'Ausgeschlossene Betreiber-Tage (kleine Betreiber): {kleine}')
+        else:
+            con.execute('CREATE OR REPLACE TEMP TABLE ausschluss_tag (betriebstag DATE)')
+            con.execute('CREATE OR REPLACE TEMP TABLE ausschluss_betreiber (betriebstag DATE, betreiber_abk VARCHAR)')
         # Ein Halt erscheint genau einmal in dieser sequenziellen Ausschlussbilanz.
-        con.execute('''CREATE OR REPLACE TEMP VIEW klassifiziert AS SELECT *, CASE
+        con.execute('''CREATE OR REPLACE TEMP VIEW klassifiziert AS SELECT b.*, CASE
+            WHEN t.betriebstag IS NOT NULL THEN '0a_tag_ausgeschlossen'
+            WHEN a.betriebstag IS NOT NULL THEN '0b_betreiber_totalausfall'
             WHEN an_soll IS NULL OR an_ist IS NULL OR an_verspaetung_min IS NULL THEN '1_ankunft_fehlt'
             WHEN an_status IS DISTINCT FROM 'REAL' THEN '2_nicht_gemessen'
             WHEN faellt_aus IS TRUE THEN '3_ausfall'
             WHEN durchfahrt IS TRUE THEN '4_durchfahrt'
             WHEN NOT isfinite(an_verspaetung_min) OR an_verspaetung_min NOT BETWEEN -10 AND 60 THEN '5_unplausibel'
             WHEN kanton IS NULL THEN '6_haltestelle_fehlt'
-            ELSE '7_behalten' END AS bereinigung FROM basis''')
+            ELSE '7_behalten' END AS bereinigung FROM basis b
+            LEFT JOIN ausschluss_tag t ON t.betriebstag=b.betriebstag
+            LEFT JOIN ausschluss_betreiber a ON a.betriebstag=b.betriebstag
+                AND a.betreiber_abk IS NOT DISTINCT FROM b.betreiber_abk''')
         # Bereinigungsbilanz: wie viele Halte in welchem Schritt wegfallen.
         save_query(con, 'SELECT bereinigung, count(*) AS halte FROM klassifiziert GROUP BY 1 ORDER BY 1', 'bereinigung')
         # Kennzahlen der Verspaetung nach der Bereinigung (vor dem Wetter-Join).
@@ -225,10 +279,12 @@ def main():
     p.add_argument('--db',type=Path,default=ROOT/'data/oev_wetter.duckdb')
     p.add_argument('--max-distanz',type=float,default=30)
     p.add_argument('--max-hoehendiff',type=float,default=500)
+    p.add_argument('--bereinigung-teil2',action='store_true',
+        help='Unvollstaendige Tage und Betreiber ausschliessen (E-15); ohne Schalter wie in Teil 1')
     a=p.parse_args()
     if a.end<a.start or a.max_distanz<=0 or a.max_hoehendiff<=0:
         p.error('Ungueltiger Zeitraum oder Distanz-/Hoehengrenze')
-    transform(a.start,a.end,a.db,a.max_distanz,a.max_hoehendiff)
+    transform(a.start,a.end,a.db,a.max_distanz,a.max_hoehendiff,a.bereinigung_teil2)
 
 
 if __name__=='__main__':

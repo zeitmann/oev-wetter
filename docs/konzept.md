@@ -124,7 +124,7 @@ Die Entscheidung, die das Dashboard unterstützen soll:
 
 Das Dashboard zeigt dafür pro Linie den Anteil der Halte, die bei normalem Wetter, starkem Niederschlag und Schnee/Frost mindestens 3 Minuten verspätet sind (gleiche Schwelle wie in Abschnitt 4).
 
-**Ehrliche Einordnung:** Der mittlere Effekt von starkem Niederschlag ist klein (H1: rund +13 Sekunden, r = 0,07). Für eine einzelne Fahrt ist das kaum spürbar. Darum zeigt das Dashboard nicht den Mittelwert, sondern den Anteil verspäteter Halte pro Linie und Wetterklasse. Dieser ist für die Entscheidung der Pendlerin greifbarer. Die Aussage bleibt ein Zusammenhang im Winter 2026, keine Kausalität (Limitationen in Abschnitt 6).
+**Ehrliche Einordnung:** Der mittlere Effekt von starkem Niederschlag ist klein (H1: rund +13 Sekunden, r = 0,06 auf Juli 2025 bis November 2026, siehe E-16). Für eine einzelne Fahrt ist das kaum spürbar. Darum zeigt das Dashboard nicht den Mittelwert, sondern den Anteil verspäteter Halte pro Linie und Wetterklasse. Dieser ist für die Entscheidung der Pendlerin greifbarer. Die Aussage bleibt ein Zusammenhang im Zeitraum Juli 2025 bis November 2026, keine Kausalität (Limitationen in Abschnitt 6).
 
 ### 8.2 Aktualität pro Datenquelle
 

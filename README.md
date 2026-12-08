@@ -165,7 +165,7 @@ python -m unittest discover -s tests -v
 ## Erweiterter Zeitraum und Prognose (Teil 2, Zwischenstand)
 
 Für die Prognose (Serving Option B, `docs/plan_option_b.md`) werden die Ist-Daten vom 13.7.2025 bis 30.11.2026 geladen
-(518 Tage; 1. bis 12.7.2025 fehlen im Archiv, 12.10.2026 ebenfalls). Die Entscheide dazu und zur Datenqualität stehen in
+(505 Tage; im Archiv fehlen der 1. bis 12.7.2025 und der 12.10.2026). Die Entscheide dazu und zur Datenqualität stehen in
 `docs/entscheidungsprotokoll.md` (E-12 bis E-16), die Hypothesen in `docs/konzept.md`, Abschnitt 3.
 
 ```bash

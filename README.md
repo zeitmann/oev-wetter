@@ -60,6 +60,18 @@ Anleitung zum Einlesen in DuckDB: `LIESMICH.md` im Ordner.
 Im selben Ordner liegt das Datenpaket von Paket C, `paket_c_daten.zip` (148 MB): Wetter- und Höhenrohdaten, Stammdaten sowie die bereinigten Ergebnisse `analyse_halt.parquet` und `analyse_stunde.parquet`. Aufbau und Nachbau: `LIESMICH_PAKET_C.txt` im Archiv.
 Im Repo liegt nur ein Sample unter `data/sample/`.
 
+**Teil 2 (17 Monate, 13.7.2025 bis 30.11.2026):** zwei Parquet-Dateien im OneDrive-Ordner
+[oev-wetter-daten-abgabe2](https://zhaw-my.sharepoint.com/:f:/g/personal/wallrtim_students_zhaw_ch/IgAzLazF__EVSp_zn9gSLdAwAd0Kj6UJ68Zg6cfaOut6zbA?e=OphkVG) (nur mit ZHAW-Konto):
+- `analyse_halt_teil2.parquet` (976 MB, 72'655'859 Halte nach der Bereinigung E-15, mit
+  zugeordneter Wetterstation): Betriebstag, Fahrt, Haltestelle, Kanton, Linie, Verkehrsmittel,
+  Soll-Ankunft, Verspätung in Minuten, `verspaetet`, Wetterwerte (Niederschlag, Temperatur,
+  Schneehöhe, Wind), `starker_niederschlag`, `schnee_frost`, `hvz`.
+- `analyse_stunde_teil2.parquet` (46 MB, 5'118'538 Zeilen): dieselben Daten je Stunde,
+  Linie und Station (Anzahl Halte, mittlere Verspätung, Anteil verspäteter Halte).
+
+Einlesen: `duckdb.sql("select * from 'analyse_halt_teil2.parquet'")`. Entstehung: `src/transform.py`
+mit `--bereinigung-teil2`, Regeln in `docs/entscheidungsprotokoll.md` (E-15).
+
 Die vollständigen, ungefilterten Rohdaten sind öffentlich und ohne Login verfügbar:
 - Ist-Daten v2 (Monatsarchive, ganze Schweiz): https://archive.opentransportdata.swiss/actual_data_archive.htm.
   `src/ingest_istdaten.py` lädt sie selbst herunter (siehe Abschnitt Setup Datenbank).

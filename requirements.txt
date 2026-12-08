@@ -1,4 +1,4 @@
-duckdb>=1.1
+duckdb>=1.1  # Teil 1 mit 2.0.0, Teil 2 (Vollladung, Transformation, Analyse) mit 2.0.1
 pandas>=2.2
 pytz  # wird von DuckDB fuer TIMESTAMPTZ -> Python benoetigt
 geopandas>=1.0  # nur fuer src/build_haltestellen.py
@@ -11,3 +11,6 @@ nbformat>=5.10
 nbclient>=0.10
 ipykernel>=6.29
 holidays>=0.60  # kantonale Feiertage fuer die Hauptverkehrszeit
+scikit-learn>=1.5  # Teil 2: logistische Regression und Gradient Boosting (H5, E-08)
+python-pptx>=1.0  # nur fuer die Folien (src/build_folien*.py, src/build_praesentation.py)
+Pillow>=10  # nur fuer das Folien-Design (src/build_design.py)

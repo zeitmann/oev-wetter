@@ -162,6 +162,30 @@ python -m unittest discover -s tests -v
   `dashboard.js` für das Öffnen ohne Server). Werte mit weniger als 100 Halten werden nicht gezeigt.
 - Speicherwahl für das Dashboard und geplanter MongoDB-Vergleich: `docs/storage_evaluation.md`, Abschnitt Teil 2.
 
+## Erweiterter Zeitraum und Prognose (Teil 2, Zwischenstand)
+
+Für die Prognose (Serving Option B, `docs/plan_option_b.md`) werden die Ist-Daten vom 13.7.2025 bis 30.11.2026 geladen
+(518 Tage; 1. bis 12.7.2025 fehlen im Archiv, 12.10.2026 ebenfalls). Die Entscheide dazu und zur Datenqualität stehen in
+`docs/entscheidungsprotokoll.md` (E-12 bis E-16), die Hypothesen in `docs/konzept.md`, Abschnitt 3.
+
+```bash
+# Ist-Daten monatsweise laden (Beispiel Oktober 2026); die Monats-Zips werden danach von Hand gelöscht (E-12)
+python src/ingest_istdaten.py --start 2026-10-01 --end 2026-10-31 --stops data/stammdaten/haltestellen_ostschweiz.csv
+# Wetter für den ganzen Zeitraum
+python src/ingest_wetter.py --start 2025-07-13 --end 2026-11-30
+# Transformation mit der Bereinigung von Teil 2 (ohne den Schalter läuft sie wie in Teil 1)
+python src/transform.py --start 2025-07-13 --end 2026-11-30 --bereinigung-teil2
+# H1 bis H3 auf dem ganzen Zeitraum, exakt aus Zählungen pro Wert (wenig Arbeitsspeicher)
+python src/analyse_h1.py
+python src/analyse_h2h3.py
+```
+
+- Ergebnisse: `docs/ergebnisse/h1_wiederholung.csv`, `h2h3_gruppentests.csv`, `h2h3_regression.csv`; ausgeschlossene Tage und Betreiber in `ausschluss_grosse_betreiber.csv` und `ausschluss_kleine_betreiber.csv`.
+- Die übrigen Dateien in `docs/ergebnisse/` stammen aus Teil 1 (1.1. bis 31.3.2026) und sind nicht neu gerechnet.
+- Pakete und Versionen: `docs/pakete.md`. Teil 2 lief mit DuckDB 2.0.1.
+- **Daten:** Die Datenbank für Teil 2 (rund 16 GB, 95 Mio. Halte) liegt lokal bei Timon Wallroth und ist nicht im Repo. Die vollständigen Daten werden zur finalen Abgabe am 13.1.2027 per Link in diesem README bereitgestellt. Bis dahin lässt sich der Weg mit den Befehlen oben nachvollziehen.
+- Noch offen bis zur finalen Abgabe: Modelle (Baseline, logistische Regression, Gradient Boosting) und deren Auswertung (H5, H6).
+
 ## Präsentation Kolloquium (Teil 1)
 
 Gesamtpräsentation der Gruppe: `docs/präsentation/praesentation_gruppe4_teil1.pptx` (mit Sprechernotizen)

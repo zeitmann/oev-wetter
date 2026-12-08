@@ -31,11 +31,16 @@ Frühere Formulierung aus Teil 1, jetzt Unterfrage 1: «Wie stark beeinflusst da
 
 ## 3. Hypothesen
 
+Stand Teil 2 (E-13 im `docs/entscheidungsprotokoll.md`). Der Wortlaut von H1 bis H3 ist unverändert aus Teil 1. Der Test wird auf Juli 2025 bis November 2026 wiederholt.
+
 | Nr. | Hypothese |
 | --- | --- |
 | H1 | Bei starkem Niederschlag ist die mittlere Verspätung höher als sonst. |
 | H2 | Der Effekt von H1 ist beim Bus stärker als bei der Bahn. |
 | H3 | Der Effekt von H1 ist in der Hauptverkehrszeit stärker als ausserhalb. |
+| H4 | Eine Linie ist vergleichbar, wenn mindestens 80 % ihrer Ankünfte gemessen sind (Status REAL). |
+| H5 | Wettermerkmale verbessern die Vorhersage, ob ein Slot (Linie × Stunde × Wochentag) mindestens 3 Minuten verspätet ist, gegenüber einer Baseline ohne Wetter (Brier-Score und PR-AUC im Testzeitraum Oktober und November 2026). |
+| H6 | Die Aussage zu H1 (und zur Modellgüte) bleibt gleich, wenn auf Slot-Ebene statt auf Halt-Ebene ausgewertet wird. |
 
 ## 4. Operationalisierung
 
@@ -48,6 +53,7 @@ Frühere Formulierung aus Teil 1, jetzt Unterfrage 1: «Wie stark beeinflusst da
 | Hauptverkehrszeit (HVZ) | Montag bis Freitag, 6–9 Uhr und 16–19 Uhr Lokalzeit, Feiertage ausgenommen. Alles andere gilt als Nebenverkehrszeit. |
 | Verkehrsmittel | Bahn und Bus, wie in den Ist-Daten klassifiziert. |
 | Zeitzone | Lokalzeit mit Zeitzone (ISO 8601). Die Sommerzeitumstellung am 29.3.2026 liegt im Zeitraum und wird in der Bereinigung berücksichtigt. |
+| Unvollständige Tage und Betreiber (Teil 2) | Fehlt der Tag im Archiv (12.10.2026), wird er nicht ausgewertet. Für jeden Betreiber und Tag wird die Zahl der Halte durch den Median desselben Betreibers am gleichen Wochentag geteilt und durch den Median dieser Verhältnisse über alle Betreiber mit mindestens 2 000 Halten pro Tag (Kennzahl `rel`, E-15, Befund 7). Grosse Betreiber (Median ab 20 000 Halte pro Tag): Liegt `rel` unter 0.7, fällt der ganze Tag weg. Das sind 12 Tage: 2.11., 12.11., 13.11., 19.12.2025, 12.1., 13.1., 5.2., 3.5., 14.5., 16.6., 2.8. und 26.11.2026. Der 24.12.2025 und der 25.5.2026 bleiben wegen möglicher Feiertagsfahrpläne. Kleine Betreiber: Liegt `rel` unter 0.2, werden nur ihre Zeilen an diesem Tag entfernt. Anzahl und Gründe werden in der Transformation dokumentiert. |
 
 ## 5. Methodik pro Hypothese
 
@@ -58,17 +64,22 @@ Verspätungen sind rechtsschief und enthalten viele Nullen. Deshalb kommen rangb
 | H1 | Mann-Whitney-U-Test: Verspätung bei starkem Niederschlag vs. sonst. Ergänzend Vergleich des Anteils verspäteter Halte (≥ 3 Min.). | Rang-biseriale Korrelation oder Cliff's Delta; Differenz der Mittelwerte in Minuten |
 | H2 | H1 getrennt für Bus und Bahn rechnen und die Effektstärken vergleichen. Ergänzend lineare Regression mit Wechselwirkung Niederschlag × Verkehrsmittel. | Koeffizient der Wechselwirkung mit Konfidenzintervall |
 | H3 | Wie H2, mit Wechselwirkung Niederschlag × Hauptverkehrszeit. | Koeffizient der Wechselwirkung mit Konfidenzintervall |
+| H4 | Anteil der Ankünfte mit `an_status = 'REAL'` pro Linie (`src/analyse_vollstaendigkeit.py`). Eine Linie gilt ab 80 % als vergleichbar. H1 bis H3 werden mit und ohne diesen Filter gerechnet (Sensitivitätsanalyse). | Anteil vergleichbarer Linien je Verkehrsmittel und Betreiber; Veränderung der Effektstärken aus H1 bis H3 mit und ohne Filter |
+| H5 | Zeitliche Aufteilung (E-10): Training Juli 2025 bis Februar 2026, Validierung März 2026, Test Oktober und November 2026 ohne die Tage 12.10. und 26.11. (E-15). Modell mit Wettermerkmalen gegen Baseline ohne Wetter auf demselben Test. Zielvariable: gewichtete Klassifikation (E-14). H5 gilt als gestützt, wenn der Brier-Score tiefer und die PR-AUC höher als bei der Baseline sind und das 95-%-Bootstrap-Intervall der Differenz (Ziehen ganzer Tage) die Null nicht einschliesst. | Differenz von Brier-Score und PR-AUC mit Konfidenzintervall; Kalibrierung ergänzend |
+| H6 | Der Test aus H1 wird zusätzlich auf Slot-Ebene gerechnet (Linie × Station × Datum × Stunde, Anteil verspäteter Halte). Verglichen werden Richtung und Stärke des Effekts mit der Halt-Ebene. Wird auch ein Modell auf Halt-Ebene trainiert, wird dessen Güte mit der Slot-Ebene verglichen. | Differenz der Effektstärken (Halt-Ebene gegen Slot-Ebene) |
 
 Weitere Festlegungen:
 
 - Schnee/Frost wird im selben Vorgehen wie H1 als zusätzliche Variable ausgewertet, nicht als eigene Hypothese. Der Hypothesentest zu H1 selbst vergleicht starken Niederschlag mit allen übrigen Stunden.
-- Die Auswertung erfolgt auf Halt-Ebene. Die Abhängigkeit von Halten derselben Fahrt oder Linie wird als Limitation genannt. Falls Zeit bleibt, prüft Paket C eine Aggregation pro Stunde und Linie als Kontrolle.
+- Die Auswertung von H1 bis H3 erfolgt auf Halt-Ebene. Die Abhängigkeit von Halten derselben Fahrt oder Linie wird als Limitation genannt. Die Kontrolle auf Slot-Ebene (Aggregation pro Stunde und Linie) ist ab Teil 2 die Hypothese H6.
+- Unvollständige Tage und Betreiber werden nach der Regel in Abschnitt 4 ausgeschlossen (E-15, Entscheide 2, 3, 7 bis 9). Im Testzeitraum (Oktober und November 2026) fallen die Tage 12.10. (fehlt im Archiv) und 26.11. (PostAuto unvollständig) ganz weg, dazu bei kleinen Betreibern die Zeilen ihrer Totalausfälle. Werte ausserhalb des Plausibilitätsfensters (Abschnitt 4), darunter die Zeitfehler in den Ist-Zeiten, werden entfernt (E-15).
 
 ## 6. Limitationen
 
 - **Räumliche Zuordnung:** Die Wetterstation liegt nicht am Halt. Das Wetter am Halt kann vom Wetter an der Station abweichen, besonders bei Höhenunterschieden.
 - **Mehrere Ursachen:** Verspätungen haben viele Ursachen (Baustellen, Störungen, Fahrgastaufkommen). Der Wettereffekt kann nicht isoliert werden. Die Ergebnisse zeigen Zusammenhänge, keine Kausalität.
 - **Echtzeitdaten:** Nicht alle Halte haben gemessene Ist-Werte. Fahrten ohne Echtzeitdaten und ausgefallene Fahrten fehlen oder werden gesondert behandelt.
+- **Datenlücken einzelner Betreiber (Teil 2):** Die Ist-Daten haben Lücken, deren Ursache ungeklärt ist (Datenlieferung oder Betrieb). Ausgeschlossen sind nur klare Fälle. Teilausfälle kleiner Betreiber zwischen 0.2 und 0.7 der üblichen Menge bleiben im Datensatz, ebenso mildere Einbrüche grosser Betreiber (0.7 bis 0.85). Die Ausschlussregel ist eine Festlegung, andere Schwellen können die Ergebnisse verändern.
 - **Unterschiedliche Datenqualität:** Der Anteil gemessener Werte (`REAL`) ist bei der Bahn deutlich höher als beim Bus (Ankunftsstatus `REAL` im gesamten Zeitraum vor der Bereinigung: Bahn 89,7 %, Bus 65,9 %, siehe `docs/transformation.md`; die für die Abfahrt genannten 97 %/69 % in `docs/quellenprofil_istdaten.md` sind damit nicht vergleichbar). Der Vergleich in H2 beruht deshalb auf unterschiedlich vollständigen Teilmengen.
 - **Übertragung der SBB-Definition:** Die 3-Minuten-Schwelle stammt aus der Zugpünktlichkeit und wird für Busse übernommen.
 - **Abhängigkeit der Beobachtungen:** Halte derselben Fahrt oder Linie sind nicht unabhängig, was Signifikanzwerte beeinflusst.

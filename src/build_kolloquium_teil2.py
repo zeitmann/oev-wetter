@@ -286,26 +286,22 @@ def main():
 
     # 9 Probleme
     s = base(prs, 10, 'T', 'Probleme und wie wir mit ihnen umgehen',
-             'Beim Laden und Prüfen der Daten sind fünf Probleme aufgetaucht. Erstens der Speicherplatz: '
-             'Die 17 Monate brauchen rund 18 bis 24 Gigabyte. Ein USB-Stick wäre zu langsam gewesen, '
-             'er schrieb im Schnitt nur 4 Megabyte pro Sekunde. Wir laden jetzt auf dem Mac, löschen jede '
-             'Monatsdatei nach der Prüfung und speichern die gefilterten Tage komprimiert. Zweitens fehlen im '
+             'Beim Laden und Prüfen der Daten sind vier Probleme aufgetaucht. Erstens fehlen im '
              'Archiv einzelne Tage, der 1. bis 12. Juli 2025 und der 12. Oktober 2026. Wir lassen sie weg und '
-             'dokumentieren das, weil wir keine Daten erfinden wollen. Drittens fehlen an manchen Tagen '
+             'dokumentieren das, weil wir keine Daten erfinden wollen. Zweitens fehlen an manchen Tagen '
              'einzelne Betreiber, zum Beispiel PostAuto am 26. November 2026 mit rund 56 Prozent weniger Halten. '
              'Das hätte die Pünktlichkeit verfälscht. Wir schliessen solche Tage mit einer festen Regel aus: '
              'Liegt ein grosser Betreiber unter 70 Prozent seines üblichen Niveaus, fällt der ganze Tag weg, '
-             'ausser an Feiertagen. Das betrifft zwölf Tage. Viertens enthalten die Rohdaten Zeitfehler bei '
-             'Nachtfahrten, und fünftens fehlen bei drei Stationen die Niederschlagswerte. Fehlerhafte Zeiten '
+             'ausser an Feiertagen. Das betrifft zwölf Tage. Drittens enthalten die Rohdaten Zeitfehler bei '
+             'Nachtfahrten, und viertens fehlen bei drei Stationen die Niederschlagswerte. Fehlerhafte Zeiten '
              'korrigieren wir nicht, wir entfernen sie mit dem Plausibilitätsfenster.', 80)
     table(s, .55, 1.35, [2.5, 4.6, 5.1], [
         ['Problem', 'Befund', 'Umgang (Entscheid)'],
-        ['Speicherplatz', '17 Monate: rund 18 bis 24 GB; USB-Stick nur 4,3 MB/s', 'Laden auf dem Mac, Monats-Zip nach Prüfung löschen, gzip-CSV (E-12)'],
         ['Lücken im Archiv', '1. bis 12.7.2025 und 12.10.2026 fehlen; Juli 2025 ohne Spalte SLOID', 'Tage weglassen und dokumentieren, SLOID optional (E-15)'],
         ['Betreiber-Lücken', 'z. B. PostAuto am 26.11.2026 rund 56 % weniger Halte', '12 Tage ganz ausgeschlossen, Regel < 70 % des üblichen Niveaus; kleine Betreiber nur ihre Tage (E-15)'],
         ['Zeitfehler in den Rohdaten', 'Nachtfahrten: Ist-Datum einen Tag zu früh', 'Nicht korrigieren, mit Plausibilitätsfenster −10 bis +60 Min. entfernen (E-15)'],
         ['Wetterstationen', '3 von 13 Stationen ohne Niederschlag und Temperatur', 'Nächste geeignete Station innerhalb 30 km und 500 m Höhendifferenz'],
-    ], size=14, row_h=.9, head_size=15)
+    ], size=15, row_h=1.05, head_size=16)
 
     # 10 Wetter und Zielvariable
     s = base(prs, 11, 'T', 'Wetter und Zielvariable: zwei Entscheide',

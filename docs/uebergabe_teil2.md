@@ -42,7 +42,7 @@ Alle Effekte sind klein (R² der Interaktionsmodelle 1 bis 2 %). Warum sich H3 g
 - Slot-Tabelle (E-14) und Baseline, dazu die Rückfallregel für Linien, die im Training nicht vorkommen
 - Modelle: logistische Regression und Gradient Boosting, Auswertung H5 und H6
 - Wetterprognose als Eingabe (Quelle laut `docs/quellenprofil_wetterprognose.md`), Prognosearchiv ab sofort täglich sichern
-- Link zu den vollständigen Daten im README (die Datenbank liegt bisher nur lokal bei Timon)
+- **Timon:** Daten von Teil 2 (17 Monate, mindestens als Parquet) auf OneDrive laden, die Prüfenden einladen und den Link im README eintragen (die Datenbank liegt bisher nur lokal bei Timon)
 - Zwischenfolien auf den Stand E-12 bis E-16 bringen, Folien für das Kolloquium
 - `docs/konzept.md` Abschnitt 6 («nur drei Monate eines Winters») und `docs/aufgaben_kolloquium2.md` (H5) nachführen
 - Ursachen der Betreiber-Lücken und der leeren Ankunftsstatus (5,9 %) klären

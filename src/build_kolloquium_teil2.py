@@ -34,7 +34,8 @@ def base(prs, number, who, title, notes, seconds, title_slide=False):
     if not title_slide:
         text(s, .5, .35, 12.3, .6, title, 30, NAVY, True, space=6)
         text(s, .5, 7.08, 11.9, .3, f'Gruppe 4 · {SPRECHER[who]} | {QUELLEN}', 10, GREY)
-        text(s, 12.4, 7.06, .5, .3, str(number), 11, GREY)
+        # Nummer aus der Position in der Praesentation, damit eingefuegte Folien nicht stoeren
+        text(s, 12.4, 7.06, .5, .3, str(len(prs.slides)), 11, GREY)
     # Redezeit aus der Wortzahl der Notiz (rund 130 Woerter pro Minute), auf 5 Sekunden gerundet
     seconds = round(len(notes.split()) / 130 * 60 / 5) * 5 if seconds else 0
     zeit = f'Ca. {seconds} Sekunden. ' if seconds else 'Anhang. '
@@ -90,12 +91,12 @@ def main():
     prs.core_properties.author = 'Gruppe 4'
     prs.core_properties.subject = 'Prognose des Verspätungsrisikos: Lifecycle, Entscheide, Hypothesen, Ausblick'
 
-    # ---------------- Aladin (Folien 1 bis 6) ----------------
+    # ---------------- Aladin (Folien 1 bis 7) ----------------
     # 1 Titel
     s = base(prs, 1, 'A', None,
              'Begrüssung. Wir stellen Teil 2 unserer Projektarbeit vor. In Teil 1 haben wir untersucht, '
              'wie stark das Wetter die Pünktlichkeit beeinflusst. In Teil 2 ist daraus eine Prognose für '
-             'Pendlerinnen und Pendler geworden. Ich beginne mit dem Anwendungsfall und dem Speicher, '
+             'Pendlerinnen und Pendler geworden. Ich beginne mit dem Anwendungsfall, dem Dashboard und dem Speicher, '
              'danach zeigt Timon den Lifecycle, die Daten und die wichtigsten Probleme, und Enis erklärt '
              'Forschungsfrage, Hypothesen, Ergebnisse und den Ausblick.', 30, title_slide=True)
     text(s, .55, 1.3, 9.3, .5, 'PROJEKTARBEIT TEIL 2 · KOLLOQUIUM', 18, GREEN, True)
@@ -105,14 +106,12 @@ def main():
 
     # 2 Ablauf
     s = base(prs, 2, 'A', 'Ablauf: drei Teile zu je fünf Minuten',
-             'Kurz zum Ablauf. Ich zeige, was die Rückmeldung zu Teil 1 für uns bedeutet, wer unsere '
-             'Zielgruppe ist, wie die Prognose aufgebaut ist und wie wir den Speicher wählen. Timon zeigt '
-             'danach den Data Engineering Lifecycle mit den Daten und den Problemen, die wir gelöst haben. '
-             'Enis erklärt, wie sich Forschungsfrage und Hypothesen geändert haben, was die Tests auf dem '
-             'grossen Zeitraum ergeben und was bis zur finalen Abgabe noch fehlt.', 30)
+             'Kurz zum Ablauf: Ich zeige Rückmeldung, Anwendungsfall, Prognose, Dashboard und Speicher. '
+             'Timon zeigt den Lifecycle mit Daten und Problemen, Enis Forschungsfrage, Hypothesen, '
+             'Ergebnisse und was bis zur finalen Abgabe noch fehlt.', 30)
     lead(s, 'Vom Wetter-Effekt in Teil 1 zur Prognose in Teil 2')
     panel(s, .55, 2.2, 3.95, 3.9, 'Aladin · 5 Min.',
-          '• Rückmeldung zu Teil 1\n• Anwendungsfall und Aktualität\n• Serving: Prognose mit zwei Modellen\n• Speicher und Technologie', 17)
+          '• Rückmeldung zu Teil 1\n• Anwendungsfall und Aktualität\n• Serving: Prognose mit zwei Modellen\n• Dashboard heute\n• Speicher und Technologie', 17)
     panel(s, 4.7, 2.2, 3.95, 3.9, 'Timon · 5 Min.',
           '• Lifecycle in Teil 2\n• Daten und Bereinigung\n• Probleme und Entscheide\n• Wetter und Zielvariable', 17)
     panel(s, 8.85, 2.2, 3.95, 3.9, 'Enis · 5 Min.',
@@ -128,13 +127,13 @@ def main():
              'Fragen: Wer ist die Zielgruppe und wie aktuell müssen die Daten sein, welche Entscheide im '
              'Lifecycle prüfen unsere Hypothesen, und welche Kriterien geben bei der Speicherwahl den '
              'Ausschlag. Die Antworten zeige ich auf den nächsten Folien: Zielgruppe auf Folie 4, Speicher '
-             'auf Folie 6, die Hypothesen erklärt Enis auf Folie 12.', 55)
+             'auf Folie 7, die Hypothesen erklärt Enis auf Folie 13.', 55)
     table(s, .55, 1.4, [5.3, 6.9], [
         ['Rückmeldung der Dozentin', 'Unsere Antwort'],
         ['Auf eine Zielgruppe festlegen, z. B. Pendler', 'Pendlerinnen und Pendler im Regionalverkehr der Ostschweiz (E-01)'],
         ['Nutzen entsteht mit Livedaten und Predictions', 'Prognose bis 3 Tage voraus, Serving Option B mit zwei Modellen (E-02, E-03)'],
-        ['Warum DuckDB, Stream und CSV? Parquet?', 'Speicherwahl nach Kriterien, MongoDB-Vergleich bis Januar (Folie 6)'],
-        ['Frage 2 im Kolloquium: Wie vollständig müssen die Daten sein?', 'Neue Hypothese H4: Linie vergleichbar ab 80 % gemessener Ankünfte (Folie 12)'],
+        ['Warum DuckDB, Stream und CSV? Parquet?', 'Speicherwahl nach Kriterien, MongoDB-Vergleich bis Januar (Folie 7)'],
+        ['Frage 2 im Kolloquium: Wie vollständig müssen die Daten sein?', 'Neue Hypothese H4: Linie vergleichbar ab 80 % gemessener Ankünfte (Folie 13)'],
     ], size=14, row_h=.8, head_size=15)
     text(s, .55, 5.85, 12.2, .8, 'Die Forschungsfrage aus Teil 1 bleibt als Unterfrage erhalten. Aus der Rückmeldung entsteht eine neue Hauptfrage.', 15, GREY)
 
@@ -181,13 +180,33 @@ def main():
           '• Anzeige: Prognose pro Linie im Dashboard', 16)
     text(s, .55, 6.0, 12.2, .8, 'Warum Option B: Der Nutzen entsteht laut Rückmeldung durch Predictions. Begründungen: E-02, E-05, E-08, E-09, E-10.', 15, GREY)
 
-    # 6 Speicher
-    s = base(prs, 6, 'A', 'Speicher und Technologie: DuckDB, CSV, Parquet',
+    # 6 Dashboard heute: Auslieferung, die schon laeuft (Teil-2-Arbeit Paket B)
+    s = base(prs, 6, 'A', 'Auslieferung heute: das Dashboard',
+             'Die Prognose braucht einen Ort, an dem die Pendlerin sie sieht. Dieses Dashboard läuft schon '
+             'heute. Man gibt eine Linie ein und sieht, wie oft sie bei normalem Wetter, bei starkem '
+             'Niederschlag und bei Schnee oder Frost mindestens drei Minuten zu spät ist, dazu die Reserve, '
+             'die in neun von zehn Fällen reicht. Ein Hinweis zeigt, ob genug Ankünfte gemessen sind, das ist '
+             'unsere Hypothese H4. Die Daten kommen als vorberechnetes Aggregat aus der Analysetabelle, '
+             'das Dashboard ist eine statische Seite ohne Server. Bis Januar kommt die Prognose pro Linie '
+             'dazu.', 45)
+    s.shapes.add_picture(str(DESIGN / 'dashboard_meine_linie.png'), Inches(.55), Inches(1.4), Inches(7.6))
+    panel(s, 8.4, 1.4, 4.35, 4.3, 'Was es heute zeigt',
+          '• Ansicht «Meine Linie»: Anteil ≥ 3 Min. verspätet nach Wetterlage, Reserve für 9 von 10 Halten\n'
+          '• Hinweis, ob genug Ankünfte gemessen sind (H4, ≥ 80 %)\n'
+          '• Weitere Ansichten: Bahn und Bus (H1 bis H3), Datenqualität, Data Lifecycle\n'
+          '• Bis Januar: Prognose pro Linie', 14)
+    text(s, .55, 6.0, 12.2, .8, 'Stand: Daten Januar bis März 2026. Code: dashboard/, src/export_serving.py, src/analyse_vollstaendigkeit.py.', 13, GREY)
+
+    # 7 Speicher
+    s = base(prs, 7, 'A', 'Speicher und Technologie: DuckDB, CSV, Parquet',
              'Zur Kritik an DuckDB, Stream und CSV: Für Laden, Bereinigen und Analysieren passt DuckDB gut. '
              'Es ist eine einzelne Datei, braucht keinen Server und beantwortet analytische Abfragen über '
              'Millionen Halte schnell. Aktuell sind es 95 Millionen Halte in einer Datei mit rund 16 '
-             'Gigabyte. CSV nutzen wir nur noch als komprimiertes Zwischenformat nach dem Filtern. Für die '
-             'Historie und die Daten des Dashboards ist Parquet vorgesehen, das ist noch nicht umgesetzt. '
+             'Gigabyte. Stream heisst bei uns: Wir lesen das Monats-Zip und filtern es beim Lesen auf die '
+             'Ostschweiz. Echtes Streaming brauchen wir nicht, weil die Ist-Daten einmal täglich erscheinen. '
+             'CSV nutzen wir nur noch als komprimiertes Zwischenformat nach dem Filtern. Parquet nutzen wir '
+             'schon für den Austausch in der Gruppe und für die Analysetabellen, für die Historie der 17 '
+             'Monate ist es geplant. '
              'Für einen Live-Betrieb reicht DuckDB nicht, weil es nur einen schreibenden Prozess erlaubt. '
              'Dort sprechen viele gleichzeitige Leser, Abfragen pro Linie und verschachtelte Live-Daten für '
              'ein Dokumentmodell wie MongoDB oder für PostgreSQL. Entschieden ist das noch nicht. Bis zur '
@@ -195,20 +214,22 @@ def main():
              'beiden Systemen. Erst danach legen wir uns fest.', 70)
     panel(s, .55, 1.4, 6.0, 4.5, 'Heute: Verarbeitung und Analyse',
           '• DuckDB: eine Datei, kein Server, analytische Abfragen (95 Mio. Halte, rund 16 GB)\n'
-          '• CSV nur als gzip-Zwischenformat nach dem Filtern\n• Parquet für Historie und Dashboard-Daten: vorgesehen, noch nicht umgesetzt', 16)
+          '• Stream: Monats-Zip beim Lesen filtern; echtes Streaming unnötig, Ist-Daten erscheinen täglich\n'
+          '• CSV nur als gzip-Zwischenformat nach dem Filtern\n'
+          '• Parquet: umgesetzt für Datenaustausch und Analysetabellen, für die Historie der 17 Monate geplant', 16)
     panel(s, 6.75, 1.4, 6.0, 4.5, 'Für den Live-Betrieb: Entscheid offen',
           '• DuckDB erlaubt nur einen schreibenden Prozess\n• Kriterien: Abfragemuster (pro Linie), Antwortzeit, gleichzeitige Zugriffe, Aktualisierungsrhythmus, Skalierung, Betrieb, Kenntnisse im Team\n'
           '• Bis Januar: drei Dashboard-Abfragen in DuckDB und MongoDB messen', 16)
     text(s, .55, 6.1, 12.2, .7, 'Quellen: docs/storage_evaluation.md (Abschnitt Teil 2), E-12 im Entscheidungsprotokoll. DuckDB Foundation (2026), MongoDB, Inc. (2026).', 13, GREY)
 
-    # ---------------- Timon (Folien 7 bis 10) ----------------
+    # ---------------- Timon (Folien 8 bis 11) ----------------
     # 7 Lifecycle
-    s = base(prs, 7, 'T', 'Lifecycle in Teil 2: Was bleibt, was kommt dazu',
+    s = base(prs, 8, 'T', 'Lifecycle in Teil 2: Was bleibt, was kommt dazu',
              'Ich zeige jetzt unseren Data Engineering Lifecycle mit dem Stand von heute. Bei der Generation '
              'kommen die Ist-Daten der SBB, die Messwerte von MeteoSchweiz und neu die Wetterprognose '
              'dazu. Die Ist-Daten sind inzwischen nicht mehr drei, sondern 17 Monate. Bei der Ingestion laden '
              'wir die Ist-Daten monatsweise, filtern sie auf die Ostschweiz und speichern sie komprimiert. '
-             'Jeder Tag wird im ingest_log geprüft, das Laden lässt sich wiederholen. Neu kommt die '
+             'Jeder Tag wird im ingest_log protokolliert, das Laden lässt sich wiederholen. Neu kommt die '
              'tägliche Prognose-Archivierung. Die Storage-Schicht ist die DuckDB-Datei, dazu kommen Parquet '
              'und das Prognosearchiv. In der Transformation steckt der grösste Teil der Arbeit: die '
              'Bereinigung, der Join mit dem Wetter und neu die Slot-Tabelle. Das Serving ist die Prognose mit '
@@ -235,7 +256,7 @@ def main():
          13, WHITE, space=4)
 
     # 8 Daten und Bereinigung
-    s = base(prs, 8, 'T', 'Daten: 17 Monate und was von ihnen übrig bleibt',
+    s = base(prs, 9, 'T', 'Daten: 17 Monate und was von ihnen übrig bleibt',
              'Geladen haben wir die Ist-Daten vom 13. Juli 2025 bis zum 30. November 2026. Das sind 505 Tage '
              'mit zusammen 95 Millionen Halten. Davon fallen bei der Bereinigung etwas mehr als 22 Millionen weg. '
              'Der grösste Posten sind 14,5 Millionen Halte, bei denen die Ankunft nur geplant und nicht '
@@ -258,13 +279,13 @@ def main():
         ['Behalten', '72 983 840'],
     ], size=13, row_h=.5, head_size=14)
     panel(s, 7.6, 1.4, 5.15, 4.5, 'Wetter-Join',
-          '• 72 655 859 Halte in der Analysetabelle\n• 13 Wetterstationen, 10 mit Niederschlag und Temperatur\n'
+          '• 72 655 859 Halte in der Analysetabelle (Rest ohne Station oder Wetterwert)\n• 13 Wetterstationen, 10 mit Niederschlag und Temperatur\n'
           '• 2 540 von 2 587 Haltestellen einer Station zugeordnet\n• Schwelle für starken Niederschlag: 2,6 mm (Teil 1: 1,7 mm)\n'
           '• Teil 1: 11,6 Mio. Halte, jetzt rund das Sechsfache', 16)
     text(s, .55, 6.1, 12.2, .7, 'Regeln und Zahlen: E-15 im Entscheidungsprotokoll, src/transform.py (Schalter --bereinigung-teil2), docs/ergebnisse/ausschluss_*.csv.', 13, GREY)
 
     # 9 Probleme
-    s = base(prs, 9, 'T', 'Probleme und wie wir mit ihnen umgehen',
+    s = base(prs, 10, 'T', 'Probleme und wie wir mit ihnen umgehen',
              'Beim Laden und Prüfen der Daten sind fünf Probleme aufgetaucht. Erstens der Speicherplatz: '
              'Die 17 Monate brauchen rund 18 bis 24 Gigabyte. Ein USB-Stick wäre zu langsam gewesen, '
              'er schrieb im Schnitt nur 4 Megabyte pro Sekunde. Wir laden jetzt auf dem Mac, löschen jede '
@@ -287,7 +308,7 @@ def main():
     ], size=14, row_h=.9, head_size=15)
 
     # 10 Wetter und Zielvariable
-    s = base(prs, 10, 'T', 'Wetter und Zielvariable: zwei Entscheide',
+    s = base(prs, 11, 'T', 'Wetter und Zielvariable: zwei Entscheide',
              'Zwei Entscheide prägen die Prognose. Der erste betrifft das Wetter. Zum Trainieren nutzen wir '
              'gemessene Werte, denn sie sind lückenlos und einheitlich. Im Betrieb bekommt das Modell aber die '
              'Wetterprognose von MeteoSchweiz, und die hat Fehler. Das kann die Güte senken. Deshalb archivieren '
@@ -310,7 +331,7 @@ def main():
 
     # ---------------- Enis (Folien 11 bis 15) ----------------
     # 11 Forschungsfrage
-    s = base(prs, 11, 'E', 'Forschungsfrage: von Teil 1 zu Teil 2',
+    s = base(prs, 12, 'E', 'Forschungsfrage: von Teil 1 zu Teil 2',
              'Jetzt zur Forschungsfrage. In Teil 1 war sie rein beschreibend: Wie stark beeinflusst das Wetter '
              'die Pünktlichkeit, und unterscheidet sich der Effekt nach Verkehrsmittel und Tageszeit? Das '
              'beantwortet aber nicht, was eine Pendlerin damit anfangen soll. Die Rückmeldung der Dozentin war, '
@@ -340,7 +361,7 @@ def main():
     text(s, .55, 6.55, 12.2, .4, 'Herleitung: E-11 im Entscheidungsprotokoll.', 12, GREY)
 
     # 12 Hypothesen
-    s = base(prs, 12, 'E', 'Hypothesen: was blieb, was neu ist, und warum',
+    s = base(prs, 13, 'E', 'Hypothesen: was blieb, was neu ist, und warum',
              'Die Hypothesen H1 bis H3 aus Teil 1 haben wir im Wortlaut nicht verändert. So lassen sich Teil 1 und '
              'Teil 2 direkt vergleichen. Wir testen sie aber neu auf dem ganzen Zeitraum. H4 bis H6 sind neu, '
              'und jede prüft einen Entscheid im Lifecycle. H4 beantwortet die Frage aus dem Kolloquium, wie '
@@ -363,7 +384,7 @@ def main():
     text(s, .55, 6.5, 12.2, .45, 'Warum so: H1 bis H3 bleiben vergleichbar, H4 bis H6 prüfen unsere Lifecycle-Entscheide (E-13).', 13, GREY)
 
     # 13 Ergebnisse H1 bis H3
-    s = base(prs, 13, 'E', 'Ergebnisse H1 bis H3 auf 17 Monaten',
+    s = base(prs, 14, 'E', 'Ergebnisse H1 bis H3 auf 17 Monaten',
              'Wir haben H1 bis H3 mit denselben Tests wie in Teil 1 auf 72,7 Millionen Halten wiederholt. H1 '
              'bestätigt sich: Bei starkem Niederschlag sind die Halte im Mittel 0,22 Minuten später, also '
              'rund 13 Sekunden, praktisch derselbe Wert wie in Teil 1. Der Anteil der Halte mit mindestens '
@@ -418,7 +439,7 @@ def main():
          'Warum sich H3 gegenüber Teil 1 gedreht hat, ist nicht geprüft (Zeitraum, Schwelle 2,6 statt 1,7 mm, Bereinigung). Dazu E-16.', 14, GREY, space=6)
 
     # 14 Finales Ziel
-    s = base(prs, 14, 'E', 'Finales Ziel für die Abgabe am 13.1.2027',
+    s = base(prs, 15, 'E', 'Finales Ziel für die Abgabe am 13.1.2027',
              'Bis zur finalen Abgabe am 13. Januar wollen wir einen Prototyp haben, der den ganzen Lifecycle '
              'abdeckt. Die Slot-Tabelle ist gebaut, die Baseline und die zwei Modelle sind auf dem Testzeitraum '
              'von Oktober und November 2026 ausgewertet, und wir können H5 und H6 beantworten. Die Prognose '
@@ -440,7 +461,7 @@ def main():
     text(s, .55, 6.45, 12.2, .4, 'Plan: docs/plan_option_b.md, Lifecycle: docs/lifecycle.md.', 12, GREY)
 
     # 15 Noch zu tun und Risiken
-    s = base(prs, 15, 'E', 'Was dafür noch fehlt, und die Risiken',
+    s = base(prs, 16, 'E', 'Was dafür noch fehlt, und die Risiken',
              'Was noch fehlt, ist vor allem das Modellieren. Wir müssen die Slot-Tabelle bauen, die Baseline und die '
              'beiden Modelle trainieren und auswerten, die Wetterprognose als Eingabe anbinden und das '
              'Prognosearchiv fortführen. Daneben messen wir den Speicher, stellen die Daten bereit und '
@@ -460,7 +481,7 @@ def main():
 
     # ---------------- Anhang ----------------
     # 16 Entscheide im Ueberblick
-    s = base(prs, 16, 'T', 'Anhang: Entscheide im Überblick (E-01 bis E-16)',
+    s = base(prs, 17, 'T', 'Anhang: Entscheide im Überblick (E-01 bis E-16)',
              'Anhangfolie für Rückfragen. Alle Entscheide mit Begründung und den verworfenen Alternativen stehen im '
              'Entscheidungsprotokoll im Repository.', 0)
     table(s, .55, 1.3, [1.0, 5.0], [
@@ -488,7 +509,7 @@ def main():
     text(s, .55, 6.4, 12.2, .45, 'Quelle: docs/entscheidungsprotokoll.md', 12, GREY)
 
     # 17 Quellen
-    s = base(prs, 17, 'T', 'Quellen (Anhang)', 'Quellenfolie für den Anhang.', 0)
+    s = base(prs, 18, 'T', 'Quellen (Anhang)', 'Quellenfolie für den Anhang.', 0)
     refs = [
         'Bundesamt für Meteorologie und Klimatologie MeteoSchweiz. (2026). Local forecast data. MeteoSwiss Open Data. https://opendatadocs.meteoswiss.ch/e-forecast-data/e4-local-forecast-data',
         'SBB AG. (o. J.). So misst die SBB die Pünktlichkeit [Webseite]. https://company.sbb.ch/de/unternehmen/verantwortung/kunden/puenktlichkeit.html',
